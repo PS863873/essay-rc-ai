@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Essay + RC (25 mins · AI Scoring)</title>
+<style>
+  :root{--bg:#f7f7fb;--card:#fff;--ink:#111;--muted:#666;--border:#e7e7ef;--brand:#111;--ok:#0a7a3e;--bad:#b00020}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:960px;margin:32px auto;padding:0 16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.04);padding:20px}
+  h1{margin:0 0 6px;font-size:20px} .muted{color:var(--muted);font-size:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .pill{padding:8px 12px;border:1px solid var(--border);border-radius:999px;background:#fff}
+  button{cursor:pointer;border:1px solid var(--border);background:#fff;border-radius:10px;padding:10px 14px;font-weight:600}
+  .primary{background:var(--brand);color:#fff;border-color:var(--brand)} button:disabled{opacity:.5;cursor:not-allowed}
+  .tabs{display:flex;gap:8px;margin:12px 0} .tab{padding:10px 12px;border:1px solid var(--border);border-radius:999px;background:#fff;cursor:pointer;font-weight:600}
+  .tab.active{background:#111;color:#fff;border-color:#111} .pane{display:none;margin-top:10px} .pane.active{display:block}
+  textarea,input[type="text"],select{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;font:inherit;background:#fff}
+  textarea{min-height:220px;line-height:1.45;resize:vertical}
+  .grid{display:grid;gap:12px} @media(min-width:800px){.grid-2{grid-template-columns:1fr 1fr}}
+  .badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#f1f1f5;border:1px solid var(--border);font-size:12px}
+  .hr{height:1px;background:var(--border);margin:14px 0} .hidden{display:none} .score{font-weight:800}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>Essay + RC (25-minute Session)</h1>
+    <div class="muted">AI will score your Essay (15) and RC (10). Your typing autosaves in this browser.</div>
+
+    <div class="row" style="margin-top:8px">
+      <div class="pill"><strong>Timer:</strong> <span id="time">25:00</span></div>
+      <button id="startBtn" class="primary">Start</button>
+      <button id="pauseBtn" disabled>Pause</button>
+      <button id="resetBtn">Reset</button>
+      <span class="badge">Total: 25 marks</span>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="essay">Essay</div>
+      <div class="tab" data-tab="rc">Reading Comprehension</div>
+    </div>
+
+    <div class="pane active" id="pane-essay">
+      <div class="grid grid-2">
+        <div>
+          <label><strong>Choose topic</strong></label>
+          <select id="topicSel">
+            <option>Impact of digital payments on everyday life</option>
+            <option>Balancing social media and mental health</option>
+            <option>Public transport vs private vehicles</option>
+            <option>Importance of financial literacy for youth</option>
+            <option>Online learning: benefits and limits</option>
+          </select>
+        </div>
+        <div>
+          <label><strong>Or custom topic</strong></label>
+          <input id="customTopic" type="text" placeholder="Type your own topic (overrides dropdown)"/>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+      <div class="row" style="justify-content:space-between">
+        <strong>Essay (200–250 words)</strong>
+        <div>Words: <span id="wordCount">0</span> <span id="wordHint" class="badge">Target 200–250</span></div>
+      </div>
+      <textarea id="essayBox" placeholder="Type your essay here…"></textarea>
+    </div>
+
+    <div class="pane" id="pane-rc">
+      <div><strong>Passage</strong></div>
+      <div class="card" style="padding:14px;margin-top:6px">
+        <div class="muted" style="line-height:1.55">
+          India’s digital payments ecosystem has expanded rapidly due to smartphone adoption, affordable data, and UPI. 
+          Consumers benefit from quick, low-cost transfers and transparency. 
+          Small businesses save on acceptance costs and get a transaction history that can unlock credit. 
+          Challenges remain: patchy connectivity, fraud risk, and limited digital literacy. 
+          Future growth depends on strong security, user trust, and wider merchant acceptance in semi-urban and rural areas.
+        </div>
+      </div>
+      <div class="grid" style="margin-top:10px">
+        <div><label><strong>Q1.</strong> Three drivers of growth?</label><input id="q1" type="text" /></div>
+        <div><label><strong>Q2.</strong> One benefit for consumers?</label><input id="q2" type="text" /></div>
+        <div><label><strong>Q3.</strong> How do small businesses access credit?</label><input id="q3" type="text" /></div>
+        <div><label><strong>Q4.</strong> One key challenge?</label><input id="q4" type="text" /></div>
+        <div><label><strong>Q5.</strong> One factor future growth depends on?</label><input id="q5" type="text" /></div>
+      </div>
+      <div class="muted" style="margin-top:6px">Each question = 2 marks (total 10).</div>
+    </div>
+
+    <div class="hr"></div>
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div class="row">
+        <button id="submitBtn" class="primary">Submit & AI-Score</button>
+        <button id="clearBtn">Clear</button>
+        <button id="printBtn">Print / Save PDF</button>
+      </div>
+      <div class="muted">Autosaves locally · AI runs on server (key safe)</div>
+    </div>
+
+    <div id="result" class="card hidden" style="margin-top:14px">
+      <div><strong>Results</strong></div>
+      <div style="margin-top:6px">Essay: <span id="essayScore" class="score"></span> / 15 · RC: <span id="rcScore" class="score"></span> / 10 · Total: <span id="totalScore" class="score"></span> / 25</div>
+      <pre id="feedback" class="muted" style="white-space:pre-wrap;margin-top:8px"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+  // NOTE: In Canvas preview, the AI call will fail (no Netlify function). UI still works.
+  // ---------- autosave key ----------
+  const SKEY = "essay_rc_ai_v1";
+
+  // ---------- elements ----------
+  const tabs = document.querySelectorAll(".tab");
+  const panes = { essay: document.getElementById("pane-essay"), rc: document.getElementById("pane-rc") };
+  const timeEl = document.getElementById("time");
+  const startBtn = document.getElementById("startBtn");
+  const pauseBtn = document.getElementById("pauseBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const submitBtn = document.getElementById("submitBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const printBtn = document.getElementById("printBtn");
+
+  const topicSel = document.getElementById("topicSel");
+  const customTopic = document.getElementById("customTopic");
+  const essayBox = document.getElementById("essayBox");
+  const wordCountEl = document.getElementById("wordCount");
+  const wordHint = document.getElementById("wordHint");
+  const rcInputs = ["q1","q2","q3","q4","q5"].map(id=>document.getElementById(id));
+
+  const resultCard = document.getElementById("result");
+  const essayScoreEl = document.getElementById("essayScore");
+  const rcScoreEl = document.getElementById("rcScore");
+  const totalScoreEl = document.getElementById("totalScore");
+  const feedbackEl = document.getElementById("feedback");
+
+  // ---------- tabs ----------
+  function activateTab(name){
+    tabs.forEach(t=>t.classList.toggle("active", t.dataset.tab===name));
+    Object.keys(panes).forEach(k=>panes[k].classList.toggle("active", k===name));
+    persist();
+  }
+  tabs.forEach(t=>t.addEventListener("click", ()=>activateTab(t.dataset.tab)));
+
+  // ---------- timer ----------
+  const TOTAL = 25*60; let remaining = TOTAL; let timerId=null;
+  function fmt(s){const m=Math.floor(s/60),r=s%60;return `${String(m).padStart(2,"0")}:${String(r).padStart(2,"0")}`;}
+  function renderTime(){ timeEl.textContent = fmt(remaining); }
+  function tick(){ if(remaining>0){ remaining--; renderTime(); persist(); } if(remaining===0){ stop(); lock(); } }
+  function start(){ if(timerId) return; timerId=setInterval(tick,1000); startBtn.disabled=true; pauseBtn.disabled=false; }
+  function stop(){ clearInterval(timerId); timerId=null; startBtn.disabled=remaining===0; pauseBtn.disabled=true; }
+  function reset(){ stop(); remaining=TOTAL; renderTime(); unlock(); startBtn.disabled=false; }
+  startBtn.addEventListener("click", start);
+  pauseBtn.addEventListener("click", stop);
+  resetBtn.addEventListener("click", ()=>{ if(confirm("Reset timer & unlock inputs?")) reset(); });
+
+  // ---------- word count ----------
+  function wc(t){ return (t.trim().match(/\b[\w’'-]+\b/g)||[]).length; }
+  function updateWC(){
+    const n = wc(essayBox.value); wordCountEl.textContent = n;
+    const ok = n>=200 && n<=250; wordHint.style.color = ok ? "var(--ok)" : (n? "var(--bad)":"inherit");
+  }
+
+  // ---------- save/restore ----------
+  function persist(){
+    const data = {
+      tab: document.querySelector(".tab.active")?.dataset.tab || "essay",
+      remaining, topicSel: topicSel.value, customTopic: customTopic.value,
+      essay: essayBox.value, rc: rcInputs.map(i=>i.value)
+    };
+    localStorage.setItem(SKEY, JSON.stringify(data));
+  }
+  function restore(){
+    const s = JSON.parse(localStorage.getItem(SKEY)||"{}");
+    if(s.tab) activateTab(s.tab); else activateTab("essay");
+    if(typeof s.remaining==="number"){ remaining=s.remaining; renderTime(); } else renderTime();
+    if(s.topicSel) topicSel.value=s.topicSel;
+    if(s.customTopic) customTopic.value=s.customTopic;
+    if(s.essay) essayBox.value=s.essay;
+    if(Array.isArray(s.rc)) s.rc.forEach((v,i)=>{ if(rcInputs[i]) rcInputs[i].value=v; });
+    updateWC();
+  }
+  restore();
+
+  [topicSel, customTopic, essayBox, ...rcInputs].forEach(el => el.addEventListener("input", ()=>{ updateWC(); persist(); }));
+
+  function lock(){ [topicSel, customTopic, essayBox, ...rcInputs].forEach(el=>el.disabled=true); }
+  function unlock(){ [topicSel, customTopic, essayBox, ...rcInputs].forEach(el=>el.disabled=false); }
+
+  // ---------- helpers ----------
+  function topic(){ return (customTopic.value || topicSel.value || "").trim(); }
+
+  // ---------- submit to AI ----------
+  submitBtn.addEventListener("click", async ()=>{
+    const payload = {
+      topic: topic(),
+      essay: essayBox.value,
+      answers: rcInputs.map(i=>i.value),
+      timerSecondsLeft: remaining
+    };
+    submitBtn.disabled = true;
+    feedbackEl.textContent = "Scoring with AI…";
+    resultCard.classList.remove("hidden");
+
+    try{
+      const res = await fetch("/.netlify/functions/grade", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify(payload)
+      });
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      essayScoreEl.textContent = data.essay?.score ?? 0;
+      rcScoreEl.textContent = data.rc?.score ?? 0;
+      totalScoreEl.textContent = (data.essay?.score ?? 0) + (data.rc?.score ?? 0);
+      feedbackEl.textContent = data.feedback || "";
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    }catch(err){
+      // In Canvas, this will likely run because the server function isn't available.
+      feedbackEl.textContent = "AI scoring unavailable here. Deploy to Netlify with the function to enable.";
+      console.error(err);
+    }finally{
+      submitBtn.disabled = false;
+    }
+  });
+
+  clearBtn.addEventListener("click", ()=>{
+    if(!confirm("Clear all text and local saves?")) return;
+    [essayBox, customTopic, ...rcInputs].forEach(el=>el.value="");
+    topicSel.selectedIndex=0; localStorage.removeItem(SKEY);
+    updateWC(); resultCard.classList.add("hidden");
+  });
+
+  printBtn.addEventListener("click", ()=>window.print());
+</script>
+</body>
+</html>
+
